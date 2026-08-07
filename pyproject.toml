@@ -1,0 +1,12 @@
+[project]
+name = "cubesat_ground_station"
+version = "0.1.0"
+description = "CubeSat Ground Station starter app"
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=65.0", "wheel"]
+build-backend = "setuptools.build_meta"
