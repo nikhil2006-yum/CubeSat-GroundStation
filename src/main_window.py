@@ -4,6 +4,7 @@ from PySide6.QtCore import QTimer
 from ui_main_window import Ui_MainWindow
 
 from simulator.satellite_simulator import SatelliteSimulator
+from communication.telemetry_packet_builder import TelemetryPacketBuilder
 from communication.packet_parser import PacketParser
 
 
@@ -24,7 +25,9 @@ class MainWindow(QMainWindow):
         # ------------------------
 
         self.simulator = SatelliteSimulator()
-        self.parser = PacketParser()
+
+        self.packets_recieved = 0
+        self.packets_lost = 0
 
         # ------------------------
         # Timer
@@ -52,6 +55,13 @@ class MainWindow(QMainWindow):
 
     def startSimulation(self):
 
+        self.packets_received = 0
+        self.packets_lost = 0
+
+        self.ui.packetsReceivedValue.setText("0")
+        self.ui.packetsLostValue.setText("0")
+        self.ui.packetStatusValue.setText("Waiting")
+
         self.timer.start(1000)
 
         self.ui.statusValue.setText("Running")
@@ -65,6 +75,7 @@ class MainWindow(QMainWindow):
         self.timer.stop()
 
         self.ui.statusValue.setText("Stopped")
+        self.ui.packetStatusValue.setText("Stopped")
 
     # ============================================================
     # Update Telemetry
@@ -72,26 +83,88 @@ class MainWindow(QMainWindow):
 
     def updateTelemetry(self):
 
-        raw_packet = self.simulator.get_telemetry()
+        try:
+            # ------------------------------------------------
+            # Generate telemetry
+            # ------------------------------------------------
 
-        telemetry = self.parser.parse(raw_packet)
+            original_telemetry = self.simulator.get_telemetry()
 
-        self.ui.temperatureValue.setText(
-            f"{telemetry.temperature:.1f} °C"
-        )
+            # ------------------------------------------------
+            # Build binary packet
+            # ------------------------------------------------
 
-        self.ui.humidityValue.setText(
-            f"{telemetry.humidity:.1f} %"
-        )
+            raw_packet = TelemetryPacketBuilder.build(
+                original_telemetry
+            )
 
-        self.ui.pressureValue.setText(
-            f"{telemetry.pressure:.1f} hPa"
-        )
+            # ------------------------------------------------
+            # Parse binary packet
+            # ------------------------------------------------
 
-        self.ui.voltageValue.setText(
-            f"{telemetry.battery_voltage:.2f} V"
-        )
+            telemetry = PacketParser.parse(raw_packet)
 
-        self.ui.currentValue.setText(
-            f"{telemetry.battery_current:.2f} A"
-        )
+            # ------------------------------------------------
+            # Packet successfully received
+            # ------------------------------------------------
+
+            self.packets_received += 1
+
+            self.ui.packetsReceivedValue.setText(
+                str(self.packets_received)
+            )
+
+            self.ui.packetStatusValue.setText(
+                "CRC OK"
+            )
+
+            # ------------------------------------------------
+            # Update telemetry values
+            # ------------------------------------------------
+
+            self.ui.temperatureValue.setText(
+                f"{telemetry.temperature:.1f} °C"
+            )
+
+            self.ui.humidityValue.setText(
+                f"{telemetry.humidity:.1f} %"
+            )
+
+            self.ui.pressureValue.setText(
+                f"{telemetry.pressure:.1f} hPa"
+            )
+
+            self.ui.voltageValue.setText(
+                f"{telemetry.battery_voltage:.2f} V"
+            )
+
+            self.ui.currentValue.setText(
+                f"{telemetry.battery_current:.2f} A"
+            )
+
+
+        except ValueError as e:
+
+            # ------------------------------------------------
+            # Packet rejected
+            # ------------------------------------------------
+
+            self.packets_lost += 1
+
+            self.ui.packetsLostValue.setText(
+                str(self.packets_lost)
+            )
+
+            self.ui.packetStatusValue.setText(
+                "CRC ERROR"
+            )
+
+            print("Packet error:", e)
+
+        except Exception as e:
+
+            self.ui.packetStatusValue.setText(
+                "SYSTEM ERROR"
+            )
+
+            print("Unexpected error:", e)
