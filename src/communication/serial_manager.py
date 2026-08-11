@@ -8,6 +8,9 @@ class SerialManager:
 
         self.serial_port = None
 
+        # Buffer for incoming binary data
+        self.receive_buffer = bytearray()
+
     # ============================================================
     # Scan available COM ports
     # ============================================================
@@ -24,18 +27,21 @@ class SerialManager:
         return available_ports
 
     # ============================================================
-    # Connect
+    # Connect to serial port
     # ============================================================
 
-    def connect(self, port, baudrate=115200):
+    def connect(self, port, baudrate=9600):
 
         try:
 
             self.serial_port = serial.Serial(
                 port=port,
                 baudrate=baudrate,
-                timeout=1
+                timeout=0
             )
+
+            # Clear any old data
+            self.receive_buffer.clear()
 
             return True
 
@@ -60,84 +66,144 @@ class SerialManager:
 
             self.serial_port = None
 
+        # Clear received data
+        self.receive_buffer.clear()
+
     # ============================================================
-    # Send packet
+    # Send binary packet
     # ============================================================
 
-    def send_packet(self, packet):
+    def send_packet(self, packet: bytes):
 
         if not self.is_connected():
-
-            raise ConnectionError("Serial port is not connected")
+            raise ConnectionError(
+                "Serial port is not connected"
+            )
 
         self.serial_port.write(packet)
 
     # ============================================================
-    # Receive packet
+    # Receive data from serial port
     # ============================================================
 
     def receive_packet(self):
 
         if not self.is_connected():
-
-            raise ConnectionError("Serial port is not connected")
-
-        # Read packet header
-        header = self.serial_port.read(1)
-
-        if not header:
-
             return None
 
-        # Read packet type
-        packet_type = self.serial_port.read(1)
+        # Read bytes currently available
+        if self.serial_port.in_waiting > 0:
 
-        if not packet_type:
+            data = self.serial_port.read(
+                self.serial_port.in_waiting
+            )
 
-            return None
+            self.receive_buffer.extend(data)
 
-        # Read payload length
-        length_byte = self.serial_port.read(1)
-
-        if not length_byte:
-
-            return None
-
-        payload_length = length_byte[0]
-
-        # Read payload
-        payload = self.serial_port.read(payload_length)
-
-        if len(payload) != payload_length:
-
-            return None
-
-        # Read CRC
-        crc = self.serial_port.read(1)
-
-        if len(crc) != 1:
-
-            return None
-
-        # Reconstruct complete packet
-        packet = (
-            header
-            + packet_type
-            + length_byte
-            + payload
-            + crc
-        )
-
-        return packet
+        # Try to extract a complete packet
+        return self.extract_packet()
 
     # ============================================================
-    # Connection status
+    # Extract one complete packet from buffer
+    # ============================================================
+
+    def extract_packet(self):
+
+        START_BYTE = 0xAA
+
+        while True:
+
+            # ----------------------------------------------------
+            # No data available
+            # ----------------------------------------------------
+
+            if len(self.receive_buffer) < 1:
+                return None
+
+            # ----------------------------------------------------
+            # Find packet start byte
+            # ----------------------------------------------------
+
+            try:
+
+                start_index = self.receive_buffer.index(
+                    START_BYTE
+                )
+
+            except ValueError:
+
+                # No start byte found
+                self.receive_buffer.clear()
+
+                return None
+
+            # ----------------------------------------------------
+            # Remove garbage before start byte
+            # ----------------------------------------------------
+
+            if start_index > 0:
+
+                del self.receive_buffer[:start_index]
+
+            # ----------------------------------------------------
+            # Need at least:
+            #
+            # AA | TYPE | LENGTH
+            # ----------------------------------------------------
+
+            if len(self.receive_buffer) < 3:
+                return None
+
+            # ----------------------------------------------------
+            # Read payload length
+            # ----------------------------------------------------
+
+            payload_length = self.receive_buffer[2]
+
+            # ----------------------------------------------------
+            # Calculate complete packet length
+            #
+            # START  = 1 byte
+            # TYPE   = 1 byte
+            # LENGTH = 1 byte
+            # PAYLOAD = N bytes
+            # CRC    = 1 byte
+            #
+            # Total = 4 + payload_length
+            # ----------------------------------------------------
+
+            total_length = 4 + payload_length
+
+            # ----------------------------------------------------
+            # Packet hasn't completely arrived yet
+            # ----------------------------------------------------
+
+            if len(self.receive_buffer) < total_length:
+                return None
+
+            # ----------------------------------------------------
+            # Extract complete packet
+            # ----------------------------------------------------
+
+            packet = bytes(
+                self.receive_buffer[:total_length]
+            )
+
+            # ----------------------------------------------------
+            # Remove extracted packet from buffer
+            # ----------------------------------------------------
+
+            del self.receive_buffer[:total_length]
+
+            return packet
+
+    # ============================================================
+    # Check connection status
     # ============================================================
 
     def is_connected(self):
 
         if self.serial_port is None:
-
             return False
 
         return self.serial_port.is_open
