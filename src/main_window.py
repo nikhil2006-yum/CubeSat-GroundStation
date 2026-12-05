@@ -124,6 +124,9 @@ class MainWindow(QMainWindow):
 
         self.serial_manager = SerialManager()
 
+        # Only one telemetry source may own the dashboard at a time.
+        self.data_mode = "disconnected"
+
         self.parser = PacketParser()
 
         self.telemetry_logger = TelemetryLogger()
@@ -2094,300 +2097,129 @@ class MainWindow(QMainWindow):
     # CONNECT SERIAL
     # ============================================================
 
+
     def connectSerial(self):
-
-        port = (
-            self.port_combo.currentText()
-        )
-
-        if (
-            not port
-            or port == "No Ports Available"
-        ):
-
-            self.setConnectionStatus(
-                "● NO USB SERIAL PORT",
-                self.RED
-            )
-
+        port = self.port_combo.currentText()
+        if not port or port == "No Ports Available":
+            self.setConnectionStatus("● NO SERIAL PORT", self.RED)
             return
 
         try:
-
-            baudrate = int(
-                self.baud_combo.currentText()
-            )
-
+            baudrate = int(self.baud_combo.currentText())
         except ValueError:
-
-            self.setConnectionStatus(
-                "● INVALID BAUD",
-                self.RED
-            )
-
+            self.setConnectionStatus("● INVALID BAUD", self.RED)
             return
 
-        if self.simulation_timer.isActive():
-
-            self.simulation_timer.stop()
-
-        self.resetPacketStatistics()
+        # Stop simulation and old polling before opening hardware.
+        self.simulation_timer.stop()
+        self.serial_timer.stop()
+        self.data_mode = "disconnected"
 
         try:
-
-            success = (
-                self.serial_manager.connect(
-                    port,
-                    baudrate
-                )
-            )
-
+            success = self.serial_manager.connect(port, baudrate)
         except Exception as e:
-
-            print(
-                "Serial connection error:",
-                e
-            )
-
+            print("Serial connection error:", e)
             success = False
 
-        if success:
+        if not success:
+            self.setConnectionStatus("● CONNECTION FAILED", self.RED)
+            self.setStatus("● SERIAL ERROR", self.RED)
+            self.setDataSource("● NONE", self.MUTED)
+            return
 
-            self.session_start_time = (
-                time.time()
-            )
+        self.data_mode = "hardware"
+        self.resetPacketStatistics()
+        self.resetGraphs()
+        self.graph_start_time = time.time()
+        self.session_start_time = time.time()
+        self.mission_timer.start(1000)
+        self.packet_rate_timer.start(1000)
+        self.serial_timer.start(50)
+        self.history_timer.start(5000)
 
-            self.graph_start_time = (
-                time.time()
-            )
+        self.setConnectionStatus(f"● CONNECTED: {port}", self.GREEN)
+        self.setStatus("● WAITING FOR HARDWARE TELEMETRY", self.CYAN)
+        self.setPacketStatus("● WAITING", self.CYAN)
+        self.setDataSource("● LIVE HARDWARE", self.GREEN)
+        self.logging_status_value.setText("● LOGGING READY")
+        self.updateCommandUI()
 
-            self.mission_timer.start(
-                1000
-            )
-
-            self.packet_rate_timer.start(
-                1000
-            )
-
-            self.serial_timer.start(
-                50
-            )
-
-            self.history_timer.start(
-                5000
-            )
-
-            self.setConnectionStatus(
-                f"● CONNECTED: {port}",
-                self.GREEN
-            )
-
-            self.setStatus(
-                "● WAITING FOR TELEMETRY",
-                self.CYAN
-            )
-
-            self.setPacketStatus(
-                "● WAITING",
-                self.CYAN
-            )
-
-            self.setDataSource(
-                "● LIVE SERIAL",
-                self.GREEN
-            )
-
-            self.logging_status_value.setText(
-                "● LOGGING READY"
-            )
-
-            self.updateCommandUI()
-
-        else:
-
-            self.setConnectionStatus(
-                "● CONNECTION FAILED",
-                self.RED
-            )
-
-            self.setStatus(
-                "● SERIAL ERROR",
-                self.RED
-            )
-
-    # ============================================================
-    # DISCONNECT
-    # ============================================================
 
     def disconnectSerial(self):
-
+        # Hard stop: neither source can continue updating after disconnect.
+        self.simulation_timer.stop()
         self.serial_timer.stop()
-
         self.history_timer.stop()
-
         self.packet_rate_timer.stop()
+        self.mission_timer.stop()
+        self.data_mode = "disconnected"
 
         try:
-
             self.serial_manager.disconnect()
-
         except Exception as e:
-
-            print(
-                "Disconnect error:",
-                e
-            )
-
-        self.setConnectionStatus(
-            "● DISCONNECTED",
-            self.MUTED
-        )
-
-        self.setStatus(
-            "● IDLE",
-            self.MUTED
-        )
-
-        self.setPacketStatus(
-            "● IDLE",
-            self.MUTED
-        )
-
-        self.setDataSource(
-            "● NONE",
-            self.MUTED
-        )
+            print("Disconnect error:", e)
 
         self.pending_command = None
         self.pending_command_sequence = None
         self.pending_command_time = None
 
+        self.setConnectionStatus("● DISCONNECTED", self.MUTED)
+        self.setStatus("● IDLE", self.MUTED)
+        self.setPacketStatus("● IDLE", self.MUTED)
+        self.setDataSource("● NONE", self.MUTED)
         self.updateCommandUI()
 
-    # ============================================================
-    # START SIMULATION
-    # ============================================================
 
     def startSimulation(self):
-
+        # Close the hardware source before simulation becomes active.
+        self.serial_timer.stop()
         if self.serial_manager.is_connected():
+            self.serial_manager.disconnect()
 
-            self.disconnectSerial()
-
+        self.data_mode = "simulation"
         self.resetPacketStatistics()
-
         self.resetGraphs()
-
-        # Reset command simulator state.
-        self.command_simulator = (
-            SatelliteCommandSimulator()
-        )
+        self.command_simulator = SatelliteCommandSimulator()
 
         self.last_command = None
         self.last_command_sequence = None
         self.last_command_response = None
-
         self.satellite_mode = "NORMAL"
-
         self.pending_command = None
         self.pending_command_sequence = None
         self.pending_command_time = None
-
         self.updateCommandUI()
 
-        self.graph_start_time = (
-            time.time()
-        )
+        self.graph_start_time = time.time()
+        self.session_start_time = time.time()
+        self.mission_timer.start(1000)
+        self.packet_rate_timer.start(1000)
+        self.simulation_timer.start(1000)
+        self.history_timer.start(5000)
 
-        self.session_start_time = (
-            time.time()
-        )
+        self.setConnectionStatus("● SIMULATION MODE", self.ORANGE)
+        self.setDataSource("● SIMULATION", self.ORANGE)
+        self.setStatus("● SIMULATION RUNNING", self.ORANGE)
+        self.setPacketStatus("● WAITING", self.ORANGE)
+        self.logging_status_value.setText("● LOGGING ACTIVE")
 
-        self.mission_timer.start(
-            1000
-        )
-
-        self.packet_rate_timer.start(
-            1000
-        )
-
-        self.simulation_timer.start(
-            1000
-        )
-
-        self.history_timer.start(
-            5000
-        )
-
-        self.setDataSource(
-            "● SIMULATION",
-            self.ORANGE
-        )
-
-        self.setStatus(
-            "● SIMULATION RUNNING",
-            self.ORANGE
-        )
-
-        self.setPacketStatus(
-            "● WAITING",
-            self.ORANGE
-        )
-
-        self.logging_status_value.setText(
-            "● LOGGING ACTIVE"
-        )
-
-    # ============================================================
-    # STOP SIMULATION
-    # ============================================================
 
     def stopSimulation(self):
-
         self.simulation_timer.stop()
-
-        self.history_timer.stop()
-
-        self.packet_rate_timer.stop()
+        if self.data_mode == "simulation":
+            self.data_mode = "disconnected"
+            self.history_timer.stop()
+            self.packet_rate_timer.stop()
+            self.mission_timer.stop()
+            self.setConnectionStatus("● DISCONNECTED", self.MUTED)
+            self.setStatus("● SIMULATION STOPPED", self.MUTED)
+            self.setDataSource("● NONE", self.MUTED)
+            self.setPacketStatus("● IDLE", self.MUTED)
 
         self.pending_command = None
         self.pending_command_sequence = None
         self.pending_command_time = None
-
-        if self.serial_manager.is_connected():
-
-            self.setStatus(
-                "● LIVE SERIAL ACTIVE",
-                self.GREEN
-            )
-
-            self.setDataSource(
-                "● LIVE SERIAL",
-                self.GREEN
-            )
-
-        else:
-
-            self.setStatus(
-                "● SIMULATION STOPPED",
-                self.MUTED
-            )
-
-            self.setDataSource(
-                "● NONE",
-                self.MUTED
-            )
-
-        self.setPacketStatus(
-            "● IDLE",
-            self.MUTED
-        )
-
         self.updateCommandUI()
-
-    # ============================================================
-    # MISSION TIMER
-    # ============================================================
 
     def updateMissionTime(self):
 
@@ -3151,94 +2983,34 @@ class MainWindow(QMainWindow):
     # SIMULATION UPDATE
     # ============================================================
 
+
     def updateTelemetry(self):
-
+        # Ignore stale timer callbacks after changing the active source.
+        if self.data_mode != "simulation" or not self.simulation_timer.isActive():
+            return
         try:
-
-            packet = (
-                self.buildSimulationPacket()
-            )
-
-            self.processPacket(
-                packet,
-                "Simulation"
-            )
-
+            packet = self.buildSimulationPacket()
+            self.processPacket(packet, "Simulation")
         except Exception as e:
+            print("Simulation Error:", e)
+            self.setPacketStatus("● SIMULATION ERROR", self.RED)
+            self.setStatus("● SIMULATION ERROR", self.RED)
 
-            print(
-                "Simulation Error:",
-                e
-            )
-
-            self.setPacketStatus(
-                "● SIMULATION ERROR",
-                self.RED
-            )
-
-            self.setStatus(
-                "● SIMULATION ERROR",
-                self.RED
-            )
-
-    # ============================================================
-    # SERIAL RECEIVE
-    # ============================================================
 
     def receiveSerialPacket(self):
-
+        if self.data_mode != "hardware" or not self.serial_manager.is_connected():
+            return
         try:
-
             while True:
-
-                packet = (
-                    self.serial_manager.receive_packet()
-                )
-
+                packet = self.serial_manager.receive_packet()
                 if packet is None:
-
                     break
-
-                # ------------------------------------------------
-                # ACK / NACK packets belong to C2.
-                # ------------------------------------------------
-
-                if len(packet) >= 2:
-
-                    packet_type = packet[1]
-
-                    if (
-                        packet_type
-                        == PacketType.ACK
-                        or packet_type
-                        == PacketType.NACK
-                    ):
-
-                        self.processCommandResponse(
-                            packet
-                        )
-
-                        continue
-
-                # ------------------------------------------------
-                # Everything else should be telemetry.
-                # ------------------------------------------------
-
-                self.processPacket(
-                    packet,
-                    "Live Serial"
-                )
-
+                if len(packet) >= 2 and packet[1] in (PacketType.ACK, PacketType.NACK):
+                    self.processCommandResponse(packet)
+                    continue
+                self.processPacket(packet, "Live Hardware")
         except Exception as e:
-
-            print(
-                "Serial receive error:",
-                e
-            )
-
-    # ============================================================
-    # SEQUENCE PROCESSING
-    # ============================================================
+            print("Serial receive error:", e)
 
     def processSequenceNumber(
         self,
@@ -3292,272 +3064,98 @@ class MainWindow(QMainWindow):
     # PROCESS TELEMETRY PACKET
     # ============================================================
 
-    def processPacket(
-        self,
-        packet,
-        source
-    ):
 
+    def processPacket(self, packet, source):
         if packet is None:
+            return False
 
+        # Reject queued callbacks from a source that is no longer active.
+        if source == "Simulation" and self.data_mode != "simulation":
+            return False
+        if source != "Simulation" and self.data_mode != "hardware":
             return False
 
         try:
-
             if len(packet) < 5:
-
                 self.invalid_packets += 1
-
                 self.updateStatistics()
-
                 return False
-
-            # ----------------------------------------------------
-            # Don't accidentally parse command/ACK packets as
-            # telemetry.
-            # ----------------------------------------------------
-
-            packet_type = packet[1]
-
-            if packet_type != PacketType.TELEMETRY:
-
+            if packet[1] != PacketType.TELEMETRY:
                 return False
 
             sequence = packet[2]
-
             try:
-
-                telemetry = (
-                    self.parser.parse(
-                        packet
-                    )
-                )
-
+                telemetry = self.parser.parse(packet)
             except Exception as e:
-
                 self.crc_errors += 1
-
                 self.updateStatistics()
-
-                print(
-                    "Telemetry packet rejected:",
-                    e
-                )
-
-                self.setPacketStatus(
-                    "● CRC ERROR",
-                    self.RED
-                )
-
+                print("Telemetry packet rejected:", e)
+                self.setPacketStatus("● PACKET VALIDATION ERROR", self.RED)
                 return False
 
-            (
-                packet_loss,
-                lost_count,
-                valid_sequence
-            ) = self.processSequenceNumber(
-                sequence
-            )
-
+            packet_loss, lost_count, valid_sequence = self.processSequenceNumber(sequence)
             if not valid_sequence:
-
                 self.updateStatistics()
-
-                self.setPacketStatus(
-                    "● DUPLICATE / OUT OF ORDER",
-                    self.ORANGE
-                )
-
+                self.setPacketStatus("● DUPLICATE / OUT OF ORDER", self.ORANGE)
                 return False
-
-            # ----------------------------------------------------
-            # LOG
-            # ----------------------------------------------------
 
             try:
-
-                self.telemetry_logger.log(
-                    telemetry,
-                    sequence
-                )
-
-                self.logging_status_value.setText(
-                    "● LOGGING ACTIVE"
-                )
-
+                self.telemetry_logger.log(telemetry, sequence)
+                self.logging_status_value.setText("● LOGGING ACTIVE")
                 self.logging_status_value.setStyleSheet(
-                    f"""
-                    color: {self.GREEN};
-                    font-weight: bold;
-                    """
+                    f"color: {self.GREEN}; font-weight: bold;"
                 )
-
             except Exception as e:
-
-                print(
-                    "Logging error:",
-                    e
-                )
-
-                self.logging_status_value.setText(
-                    "● LOGGING ERROR"
-                )
-
+                print("Logging error:", e)
+                self.logging_status_value.setText("● LOGGING ERROR")
                 self.logging_status_value.setStyleSheet(
-                    f"""
-                    color: {self.RED};
-                    font-weight: bold;
-                    """
+                    f"color: {self.RED}; font-weight: bold;"
                 )
 
-            # ----------------------------------------------------
-            # LIVE DISPLAY
-            # ----------------------------------------------------
-
-            self.updateTelemetryDisplay(
-                telemetry
-            )
-
-            # ----------------------------------------------------
-            # GRAPH THROTTLING
-            # ----------------------------------------------------
-
+            self.updateTelemetryDisplay(telemetry)
             self.latest_telemetry = telemetry
-
             self.graph_update_pending = True
-
-            # ----------------------------------------------------
-            # Statistics
-            # ----------------------------------------------------
-
             self.packets_received += 1
-
-            self.last_packet_time_value.setText(
-                time.strftime(
-                    "%H:%M:%S"
-                )
-            )
-
+            self.last_packet_time_value.setText(time.strftime("%H:%M:%S"))
             self.updateStatistics()
 
-            # ----------------------------------------------------
-            # Status
-            # ----------------------------------------------------
-
             if packet_loss:
-
-                self.setPacketStatus(
-                    f"● PACKET LOSS: {lost_count}",
-                    self.RED
-                )
-
+                self.setPacketStatus(f"● PACKET LOSS: {lost_count}", self.RED)
             else:
-
-                self.setPacketStatus(
-                    "● CRC OK",
-                    self.GREEN
-                )
+                self.setPacketStatus("● PACKET VALID", self.GREEN)
 
             if source == "Simulation":
-
-                self.setDataSource(
-                    "● SIMULATION",
-                    self.ORANGE
-                )
-
-                self.setStatus(
-                    "● SIMULATION RUNNING",
-                    self.ORANGE
-                )
-
+                self.setDataSource("● SIMULATION", self.ORANGE)
+                self.setStatus("● SIMULATION RUNNING", self.ORANGE)
             else:
-
-                self.setDataSource(
-                    "● LIVE SERIAL",
-                    self.GREEN
-                )
-
-                self.setStatus(
-                    "● LIVE TELEMETRY",
-                    self.GREEN
-                )
-
+                self.setDataSource("● LIVE HARDWARE", self.GREEN)
+                self.setStatus("● LIVE HARDWARE TELEMETRY", self.GREEN)
             return True
 
         except Exception as e:
-
             self.invalid_packets += 1
-
             self.updateStatistics()
-
-            print(
-                "Packet processing error:",
-                e
-            )
-
-            self.setPacketStatus(
-                "● INVALID PACKET",
-                self.RED
-            )
-
+            print("Packet processing error:", e)
+            self.setPacketStatus("● INVALID PACKET", self.RED)
             return False
 
-    # ============================================================
-    # TELEMETRY DISPLAY
-    # ============================================================
 
-    def updateTelemetryDisplay(
-        self,
-        telemetry
-    ):
-
-        self.temperature_value.setText(
-            f"{telemetry.temperature:.1f} °C"
-        )
-
+    def updateTelemetryDisplay(self, telemetry):
+        self.temperature_value.setText(f"{telemetry.temperature:.1f} °C")
         self.humidity_value.setText(
-            f"{telemetry.humidity:.1f} %"
+            "N/A" if telemetry.humidity is None else f"{telemetry.humidity:.1f} %"
         )
-
         self.pressure_value.setText(
-            f"{telemetry.pressure:.1f} hPa"
+            "N/A" if telemetry.pressure is None else f"{telemetry.pressure:.1f} hPa"
         )
-
-        self.voltage_value.setText(
-            f"{telemetry.battery_voltage:.2f} V"
-        )
-
-        self.current_value.setText(
-            f"{telemetry.battery_current:.2f} A"
-        )
-
-        self.accel_x_value.setText(
-            f"{telemetry.accel_x:.2f} g"
-        )
-
-        self.accel_y_value.setText(
-            f"{telemetry.accel_y:.2f} g"
-        )
-
-        self.accel_z_value.setText(
-            f"{telemetry.accel_z:.2f} g"
-        )
-
-        self.gyro_x_value.setText(
-            f"{telemetry.gyro_x:.2f} °/s"
-        )
-
-        self.gyro_y_value.setText(
-            f"{telemetry.gyro_y:.2f} °/s"
-        )
-
-        self.gyro_z_value.setText(
-            f"{telemetry.gyro_z:.2f} °/s"
-        )
-
-    # ============================================================
-    # GRAPH TIMER
-    # ============================================================
+        self.voltage_value.setText(f"{telemetry.battery_voltage:.2f} V")
+        self.current_value.setText(f"{telemetry.battery_current:.2f} A")
+        self.accel_x_value.setText(f"{telemetry.accel_x:.2f} g")
+        self.accel_y_value.setText(f"{telemetry.accel_y:.2f} g")
+        self.accel_z_value.setText(f"{telemetry.accel_z:.2f} g")
+        self.gyro_x_value.setText(f"{telemetry.gyro_x:.2f} °/s")
+        self.gyro_y_value.setText(f"{telemetry.gyro_y:.2f} °/s")
+        self.gyro_z_value.setText(f"{telemetry.gyro_z:.2f} °/s")
 
     def updateGraphTimer(self):
 
@@ -3579,191 +3177,43 @@ class MainWindow(QMainWindow):
     # GRAPH UPDATE
     # ============================================================
 
-    def updateGraphs(
-        self,
-        telemetry
-    ):
 
-        current_time = (
-            time.time()
-            - self.graph_start_time
-        )
-
-        self.graph_time.append(
-            current_time
-        )
-
-        self.temperature_data.append(
-            telemetry.temperature
-        )
-
+    def updateGraphs(self, telemetry):
+        current_time = time.time() - self.graph_start_time
+        self.graph_time.append(current_time)
+        self.temperature_data.append(telemetry.temperature)
+        # NaN makes a gap in the humidity curve for hardware packets.
         self.humidity_data.append(
-            telemetry.humidity
+            float("nan") if telemetry.humidity is None else telemetry.humidity
         )
+        self.voltage_data.append(telemetry.battery_voltage)
+        self.current_data.append(telemetry.battery_current)
+        self.accel_x_data.append(telemetry.accel_x)
+        self.accel_y_data.append(telemetry.accel_y)
+        self.accel_z_data.append(telemetry.accel_z)
+        self.gyro_x_data.append(telemetry.gyro_x)
+        self.gyro_y_data.append(telemetry.gyro_y)
+        self.gyro_z_data.append(telemetry.gyro_z)
 
-        self.voltage_data.append(
-            telemetry.battery_voltage
-        )
+        if len(self.graph_time) > self.max_graph_points:
+            self.graph_time = self.graph_time[-self.max_graph_points:]
+            for name in (
+                "temperature_data", "humidity_data", "voltage_data",
+                "current_data", "accel_x_data", "accel_y_data",
+                "accel_z_data", "gyro_x_data", "gyro_y_data", "gyro_z_data"
+            ):
+                setattr(self, name, getattr(self, name)[-self.max_graph_points:])
 
-        self.current_data.append(
-            telemetry.battery_current
-        )
-
-        self.accel_x_data.append(
-            telemetry.accel_x
-        )
-
-        self.accel_y_data.append(
-            telemetry.accel_y
-        )
-
-        self.accel_z_data.append(
-            telemetry.accel_z
-        )
-
-        self.gyro_x_data.append(
-            telemetry.gyro_x
-        )
-
-        self.gyro_y_data.append(
-            telemetry.gyro_y
-        )
-
-        self.gyro_z_data.append(
-            telemetry.gyro_z
-        )
-
-        # --------------------------------------------------------
-        # Limit graph buffer
-        # --------------------------------------------------------
-
-        if len(
-            self.graph_time
-        ) > self.max_graph_points:
-
-            self.graph_time = (
-                self.graph_time[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.temperature_data = (
-                self.temperature_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.humidity_data = (
-                self.humidity_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.voltage_data = (
-                self.voltage_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.current_data = (
-                self.current_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.accel_x_data = (
-                self.accel_x_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.accel_y_data = (
-                self.accel_y_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.accel_z_data = (
-                self.accel_z_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.gyro_x_data = (
-                self.gyro_x_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.gyro_y_data = (
-                self.gyro_y_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-            self.gyro_z_data = (
-                self.gyro_z_data[
-                    -self.max_graph_points:
-                ]
-            )
-
-        # --------------------------------------------------------
-        # Update curves
-        # --------------------------------------------------------
-
-        self.temperature_curve.setData(
-            self.graph_time,
-            self.temperature_data
-        )
-
-        self.humidity_curve.setData(
-            self.graph_time,
-            self.humidity_data
-        )
-
-        self.voltage_curve.setData(
-            self.graph_time,
-            self.voltage_data
-        )
-
-        self.current_curve.setData(
-            self.graph_time,
-            self.current_data
-        )
-
-        self.accel_x_curve.setData(
-            self.graph_time,
-            self.accel_x_data
-        )
-
-        self.accel_y_curve.setData(
-            self.graph_time,
-            self.accel_y_data
-        )
-
-        self.accel_z_curve.setData(
-            self.graph_time,
-            self.accel_z_data
-        )
-
-        self.gyro_x_curve.setData(
-            self.graph_time,
-            self.gyro_x_data
-        )
-
-        self.gyro_y_curve.setData(
-            self.graph_time,
-            self.gyro_y_data
-        )
-
-        self.gyro_z_curve.setData(
-            self.graph_time,
-            self.gyro_z_data
-        )
-
-    # ============================================================
-    # RESET GRAPHS
-    # ============================================================
+        self.temperature_curve.setData(self.graph_time, self.temperature_data)
+        self.humidity_curve.setData(self.graph_time, self.humidity_data)
+        self.voltage_curve.setData(self.graph_time, self.voltage_data)
+        self.current_curve.setData(self.graph_time, self.current_data)
+        self.accel_x_curve.setData(self.graph_time, self.accel_x_data)
+        self.accel_y_curve.setData(self.graph_time, self.accel_y_data)
+        self.accel_z_curve.setData(self.graph_time, self.accel_z_data)
+        self.gyro_x_curve.setData(self.graph_time, self.gyro_x_data)
+        self.gyro_y_curve.setData(self.graph_time, self.gyro_y_data)
+        self.gyro_z_curve.setData(self.graph_time, self.gyro_z_data)
 
     def resetGraphs(self):
 
