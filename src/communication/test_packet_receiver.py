@@ -6,10 +6,6 @@ from telemetry.telemetry_data import TelemetryData
 
 def main():
 
-    # ============================================================
-    # Create test telemetry
-    # ============================================================
-
     telemetry = TelemetryData(
         temperature=30.5,
         humidity=65.0,
@@ -28,40 +24,56 @@ def main():
     print(telemetry)
 
     # ============================================================
-    # Build binary packet
+    # Build packet
     # ============================================================
 
-    packet = TelemetryPacketBuilder.build(telemetry)
+    packet = TelemetryPacketBuilder.build(
+        telemetry
+    )
 
     print("\nGenerated packet:")
-    print(packet.hex(" ").upper())
+    print(
+        packet.hex(" ").upper()
+    )
 
     print("\nPacket length:")
-    print(len(packet))
+    print(
+        len(packet)
+    )
 
     # ============================================================
-    # Create SerialManager
+    # Sequence number
+    # ============================================================
+
+    sequence = PacketParser.get_sequence(
+        packet
+    )
+
+    print("\nSequence number:")
+    print(sequence)
+
+    # ============================================================
+    # Simulate reception
     # ============================================================
 
     serial_manager = SerialManager()
 
-    # ============================================================
-    # Simulate incoming serial data
-    # ============================================================
+    serial_manager.inject_packet(
+        packet
+    )
 
-    serial_manager.receive_buffer.extend(packet)
-
-    # ============================================================
-    # Extract complete packet
-    # ============================================================
-
-    received_packet = serial_manager.extract_packet()
+    received_packet = (
+        serial_manager.extract_packet()
+    )
 
     print("\nReceived packet:")
 
     if received_packet is None:
 
-        print("ERROR: No packet received")
+        print(
+            "ERROR: No packet received"
+        )
+
         return
 
     print(
@@ -69,23 +81,30 @@ def main():
     )
 
     # ============================================================
-    # Parse packet
+    # Parse
     # ============================================================
 
     try:
 
-        parsed_telemetry = PacketParser.parse(
-            received_packet
+        parsed_telemetry = (
+            PacketParser.parse(
+                received_packet
+            )
         )
 
         print("\nParsed telemetry:")
-        print(parsed_telemetry)
+        print(
+            parsed_telemetry
+        )
 
     except ValueError as e:
 
-        print("\nERROR: Packet parsing failed")
-        print(e)
+        print(
+            "\nERROR:",
+            e
+        )
 
 
 if __name__ == "__main__":
+
     main()

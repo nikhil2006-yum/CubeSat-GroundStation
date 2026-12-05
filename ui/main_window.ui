@@ -23,10 +23,10 @@
    <widget class="QScrollArea" name="scrollArea">
     <property name="geometry">
      <rect>
-      <x>410</x>
-      <y>-20</y>
+      <x>450</x>
+      <y>-40</y>
       <width>1021</width>
-      <height>911</height>
+      <height>941</height>
      </rect>
     </property>
     <property name="horizontalScrollBarPolicy">
@@ -54,7 +54,7 @@
       <property name="geometry">
        <rect>
         <x>210</x>
-        <y>620</y>
+        <y>780</y>
         <width>561</width>
         <height>211</height>
        </rect>
@@ -66,9 +66,9 @@
        <property name="geometry">
         <rect>
          <x>360</x>
-         <y>150</y>
-         <width>81</width>
-         <height>16</height>
+         <y>135</y>
+         <width>181</width>
+         <height>31</height>
         </rect>
        </property>
        <property name="font">
@@ -139,7 +139,7 @@
         <rect>
          <x>360</x>
          <y>30</y>
-         <width>141</width>
+         <width>181</width>
          <height>31</height>
         </rect>
        </property>
@@ -206,12 +206,48 @@
         <string>Status:</string>
        </property>
       </widget>
+      <widget class="QLabel" name="label_11">
+       <property name="geometry">
+        <rect>
+         <x>10</x>
+         <y>180</y>
+         <width>111</width>
+         <height>21</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Data Source:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="dataSourceValue">
+       <property name="geometry">
+        <rect>
+         <x>350</x>
+         <y>170</y>
+         <width>161</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Simulation</string>
+       </property>
+      </widget>
      </widget>
      <widget class="QGroupBox" name="groupBox_4">
       <property name="geometry">
        <rect>
         <x>210</x>
-        <y>830</y>
+        <y>990</y>
         <width>561</width>
         <height>80</height>
        </rect>
@@ -250,13 +286,13 @@
       <property name="geometry">
        <rect>
         <x>210</x>
-        <y>90</y>
+        <y>80</y>
         <width>561</width>
-        <height>261</height>
+        <height>251</height>
        </rect>
       </property>
       <property name="title">
-       <string>TELEMETRY</string>
+       <string>COMMUNICATION</string>
       </property>
       <widget class="QLabel" name="label_4">
        <property name="geometry">
@@ -419,13 +455,13 @@
       <property name="geometry">
        <rect>
         <x>210</x>
-        <y>360</y>
+        <y>330</y>
         <width>561</width>
-        <height>251</height>
+        <height>451</height>
        </rect>
       </property>
       <property name="title">
-       <string>COMMUNIUCATION</string>
+       <string>TELEMETRY</string>
       </property>
       <widget class="QLabel" name="humidityValue">
        <property name="geometry">
@@ -605,6 +641,222 @@
        </property>
        <property name="text">
         <string>Battery Voltage:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="label_5">
+       <property name="geometry">
+        <rect>
+         <x>30</x>
+         <y>250</y>
+         <width>161</width>
+         <height>21</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Accelerometer [X]:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="label_6">
+       <property name="geometry">
+        <rect>
+         <x>30</x>
+         <y>280</y>
+         <width>161</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Accelerometer [Y]:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="label_7">
+       <property name="geometry">
+        <rect>
+         <x>30</x>
+         <y>310</y>
+         <width>161</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Accelerometer [Z]:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="label_8">
+       <property name="geometry">
+        <rect>
+         <x>30</x>
+         <y>340</y>
+         <width>141</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Gyroscope [X]:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="label_9">
+       <property name="geometry">
+        <rect>
+         <x>30</x>
+         <y>370</y>
+         <width>161</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Gyroscope [Y]:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="label_10">
+       <property name="geometry">
+        <rect>
+         <x>30</x>
+         <y>400</y>
+         <width>121</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>Gyroscope [Z]:</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="accelXValue">
+       <property name="geometry">
+        <rect>
+         <x>360</x>
+         <y>240</y>
+         <width>71</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>0.00 g</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="accelYValue">
+       <property name="geometry">
+        <rect>
+         <x>360</x>
+         <y>280</y>
+         <width>71</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>0.00 g</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="accelZValue">
+       <property name="geometry">
+        <rect>
+         <x>360</x>
+         <y>300</y>
+         <width>81</width>
+         <height>41</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string>0.00 g</string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="gyroXValue">
+       <property name="geometry">
+        <rect>
+         <x>360</x>
+         <y>330</y>
+         <width>111</width>
+         <height>51</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string> 0.00 °/s </string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="gyroYValue">
+       <property name="geometry">
+        <rect>
+         <x>360</x>
+         <y>370</y>
+         <width>91</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string> 0.00 °/s </string>
+       </property>
+      </widget>
+      <widget class="QLabel" name="gyroZValue">
+       <property name="geometry">
+        <rect>
+         <x>360</x>
+         <y>400</y>
+         <width>91</width>
+         <height>31</height>
+        </rect>
+       </property>
+       <property name="font">
+        <font>
+         <pointsize>14</pointsize>
+        </font>
+       </property>
+       <property name="text">
+        <string> 0.00 °/s </string>
        </property>
       </widget>
      </widget>
