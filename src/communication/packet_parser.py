@@ -7,7 +7,6 @@ from telemetry.telemetry_data import TelemetryData
 class PacketParser:
 
     @staticmethod
-    @staticmethod
     def parse(packet: bytes) -> TelemetryData:
         """Decode 22-byte simulation or 18-byte hardware telemetry payloads."""
         if len(packet) < 5:
@@ -43,6 +42,7 @@ class PacketParser:
 
         raise ValueError(f"Unsupported telemetry payload size: {payload_length}")
 
+    @staticmethod
     def get_sequence(packet: bytes) -> int:
 
         if len(packet) < 3:
