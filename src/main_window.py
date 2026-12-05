@@ -2113,6 +2113,11 @@ class MainWindow(QMainWindow):
         # Stop simulation and old polling before opening hardware.
         self.simulation_timer.stop()
         self.serial_timer.stop()
+        self.history_timer.stop()
+        self.packet_rate_timer.stop()
+        self.mission_timer.stop()
+        self.latest_telemetry = None
+        self.graph_update_pending = False
         self.data_mode = "disconnected"
 
         try:
@@ -2152,6 +2157,8 @@ class MainWindow(QMainWindow):
         self.history_timer.stop()
         self.packet_rate_timer.stop()
         self.mission_timer.stop()
+        self.latest_telemetry = None
+        self.graph_update_pending = False
         self.data_mode = "disconnected"
 
         try:
@@ -2211,6 +2218,8 @@ class MainWindow(QMainWindow):
             self.history_timer.stop()
             self.packet_rate_timer.stop()
             self.mission_timer.stop()
+            self.latest_telemetry = None
+            self.graph_update_pending = False
             self.setConnectionStatus("● DISCONNECTED", self.MUTED)
             self.setStatus("● SIMULATION STOPPED", self.MUTED)
             self.setDataSource("● NONE", self.MUTED)
