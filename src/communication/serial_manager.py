@@ -68,7 +68,7 @@ class SerialManager:
 
     def scan_ports(self):
         """
-        Return usable non-Bluetooth COM ports.
+        Return available serial COM ports, including Bluetooth SPP ports.
 
         Example:
             ["COM5", "COM12"]
@@ -81,14 +81,6 @@ class SerialManager:
         available_ports = []
 
         for port in ports:
-
-            # ----------------------------------------------------
-            # Ignore Bluetooth virtual COM ports
-            # ----------------------------------------------------
-
-            if self.is_bluetooth_port(port):
-
-                continue
 
             # ----------------------------------------------------
             # Add physical / USB serial port
@@ -106,8 +98,7 @@ class SerialManager:
 
     def get_port_details(self):
         """
-        Return detailed information about available non-Bluetooth
-        serial devices.
+        Return detailed information about available serial devices.
         """
 
         ports = (
@@ -117,10 +108,6 @@ class SerialManager:
         port_details = []
 
         for port in ports:
-
-            if self.is_bluetooth_port(port):
-
-                continue
 
             port_details.append({
 
@@ -275,19 +262,6 @@ class SerialManager:
                 detected_port.device
                 == port
             ):
-
-                if self.is_bluetooth_port(
-                    detected_port
-                ):
-
-                    print(
-                        "Connection blocked: "
-                        "Bluetooth virtual "
-                        "COM ports are not "
-                        "supported."
-                    )
-
-                    return False
 
                 break
 
@@ -698,12 +672,6 @@ class SerialManager:
                 port.device
                 == port_name
             ):
-
-                if self.is_bluetooth_port(
-                    port
-                ):
-
-                    return False
 
                 return True
 
