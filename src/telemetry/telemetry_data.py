@@ -1,11 +1,12 @@
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass
 class TelemetryData:
     temperature: float
-    humidity: float
-    pressure: float
+    humidity: Optional[float]
+    pressure: Optional[float]
 
     battery_voltage: float
     battery_current: float
