@@ -115,8 +115,8 @@ class TelemetryLogger:
             sequence,
 
             telemetry.temperature,
-            telemetry.humidity,
-            telemetry.pressure,
+            "" if telemetry.humidity is None else telemetry.humidity,
+            "" if telemetry.pressure is None else telemetry.pressure,
 
             telemetry.battery_voltage,
             telemetry.battery_current,
