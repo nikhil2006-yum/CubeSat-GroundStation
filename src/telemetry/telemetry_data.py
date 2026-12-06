@@ -8,8 +8,8 @@ class TelemetryData:
     humidity: Optional[float]
     pressure: Optional[float]
 
-    battery_voltage: float
-    battery_current: float
+    battery_voltage: Optional[float]
+    battery_current: Optional[float]
 
     accel_x: float
     accel_y: float
