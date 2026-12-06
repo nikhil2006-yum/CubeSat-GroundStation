@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+<title id="title">ORBIT LINK CubeSat Ground Station</title>
+<desc id="desc">A CubeSat in orbit above a telemetry waveform, in a dark navy and cyan palette.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07111f"/><stop offset="1" stop-color="#102a43"/></linearGradient>
+  <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#28d7ff" stop-opacity=".08"/><stop offset=".5" stop-color="#28d7ff" stop-opacity=".7"/><stop offset="1" stop-color="#8b7cff" stop-opacity=".08"/></linearGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+<circle cx="1000" cy="112" r="80" fill="#22c9ff" opacity=".12" filter="url(#blur)"/>
+<g fill="#d7f7ff" opacity=".8"><circle cx="765" cy="52" r="2"/><circle cx="845" cy="245" r="1.5"/><circle cx="1110" cy="70" r="1.7"/><circle cx="715" cy="190" r="1.2"/><circle cx="1080" cy="256" r="1.5"/><circle cx="920" cy="35" r="1.2"/><circle cx="1160" cy="184" r="1.2"/></g>
+<ellipse cx="1000" cy="158" rx="155" ry="58" fill="none" stroke="#48d8ff" stroke-opacity=".48" stroke-width="2" transform="rotate(-18 1000 158)"/>
+<g transform="translate(1000 145) rotate(-18)">
+ <rect x="-29" y="-25" width="58" height="50" rx="7" fill="#d9f7ff" stroke="#43d7ff" stroke-width="2"/>
+ <rect x="-105" y="-19" width="62" height="38" rx="3" fill="#2563a8" stroke="#62dfff" stroke-width="2"/>
+ <path d="M-95-19v38m16-38v38m16-38v38M43-19h62v38H43z" fill="#2563a8" stroke="#62dfff" stroke-width="2"/>
+ <path d="M53-19v38m16-38v38m16-38v38" stroke="#8deaff" stroke-opacity=".65"/>
+ <circle cx="0" cy="0" r="9" fill="#18c9f4"/><path d="M-8-28v-14m16 14v-14" stroke="#a9f1ff" stroke-width="2"/>
+</g>
+<path d="M760 282h385" stroke="url(#glow)" stroke-width="2"/>
+<path d="M780 282h35l12-18 17 35 20-47 18 30h34l14-14 16 14h42l13-22 17 22h29l18-12 12 12h53" fill="none" stroke="#46ddff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="72" y="123" fill="#70e6ff" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="5">CUBESAT TELEMETRY · COMMAND &amp; CONTROL</text>
+<text x="68" y="190" fill="#f3f8ff" font-family="Segoe UI,Arial,sans-serif" font-size="58" font-weight="700" letter-spacing="1">ORBIT LINK</text>
+<text x="72" y="231" fill="#b3c8da" font-family="Segoe UI,Arial,sans-serif" font-size="21">A live ground station for a sensor-equipped CubeSat OBC</text>
+<g transform="translate(72 270)" font-family="Segoe UI,Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1">
+ <rect width="108" height="27" rx="13" fill="#12384d" stroke="#267d9c"/><text x="16" y="18" fill="#7ce7ff">LIVE TELEMETRY</text>
+ <rect x="120" width="95" height="27" rx="13" fill="#192e53" stroke="#4f69ab"/><text x="137" y="18" fill="#b6c8ff">HC-05 LINK</text>
+ <rect x="227" width="106" height="27" rx="13" fill="#143a36" stroke="#278273"/><text x="244" y="18" fill="#98f0d2">STM32F103</text>
+</g>
+</svg>
