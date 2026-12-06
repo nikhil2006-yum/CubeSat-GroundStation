@@ -1131,7 +1131,7 @@ class MainWindow(QMainWindow):
                 telemetry_layout,
                 1,
                 0,
-                "BATTERY VOLTAGE",
+                "VOLTAGE (INA219 NOT INSTALLED)",
                 "0.00 V",
                 self.GREEN
             )
@@ -1142,7 +1142,7 @@ class MainWindow(QMainWindow):
                 telemetry_layout,
                 1,
                 1,
-                "BATTERY CURRENT",
+                "CURRENT (INA219 NOT INSTALLED)",
                 "0.00 A",
                 self.ORANGE
             )
@@ -3157,8 +3157,14 @@ class MainWindow(QMainWindow):
         self.pressure_value.setText(
             "N/A" if telemetry.pressure is None else f"{telemetry.pressure:.1f} hPa"
         )
-        self.voltage_value.setText(f"{telemetry.battery_voltage:.2f} V")
-        self.current_value.setText(f"{telemetry.battery_current:.2f} A")
+        self.voltage_value.setText(
+            "N/A" if telemetry.battery_voltage is None
+            else f"{telemetry.battery_voltage:.2f} V"
+        )
+        self.current_value.setText(
+            "N/A" if telemetry.battery_current is None
+            else f"{telemetry.battery_current:.2f} A"
+        )
         self.accel_x_value.setText(f"{telemetry.accel_x:.2f} g")
         self.accel_y_value.setText(f"{telemetry.accel_y:.2f} g")
         self.accel_z_value.setText(f"{telemetry.accel_z:.2f} g")
@@ -3195,8 +3201,14 @@ class MainWindow(QMainWindow):
         self.humidity_data.append(
             float("nan") if telemetry.humidity is None else telemetry.humidity
         )
-        self.voltage_data.append(telemetry.battery_voltage)
-        self.current_data.append(telemetry.battery_current)
+        self.voltage_data.append(
+            float("nan") if telemetry.battery_voltage is None
+            else telemetry.battery_voltage
+        )
+        self.current_data.append(
+            float("nan") if telemetry.battery_current is None
+            else telemetry.battery_current
+        )
         self.accel_x_data.append(telemetry.accel_x)
         self.accel_y_data.append(telemetry.accel_y)
         self.accel_z_data.append(telemetry.accel_z)
