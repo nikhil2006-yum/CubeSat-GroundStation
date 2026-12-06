@@ -29,6 +29,22 @@ def test_hardware_packet_marks_missing_environmental_sensors_as_none():
     assert telemetry.gyro_z == pytest.approx(20.0)
 
 
+def test_hardware_packet_without_ina219_marks_voltage_and_current_none():
+    payload = struct.pack(">7h", 301, 10, -20, 98, 1000, -500, 2000)
+    telemetry = PacketParser.parse(make_packet(payload))
+    assert telemetry.temperature == pytest.approx(30.1)
+    assert telemetry.humidity is None
+    assert telemetry.pressure is None
+    assert telemetry.battery_voltage is None
+    assert telemetry.battery_current is None
+    assert telemetry.accel_x == pytest.approx(0.10)
+    assert telemetry.accel_y == pytest.approx(-0.20)
+    assert telemetry.accel_z == pytest.approx(0.98)
+    assert telemetry.gyro_x == pytest.approx(10.0)
+    assert telemetry.gyro_y == pytest.approx(-5.0)
+    assert telemetry.gyro_z == pytest.approx(20.0)
+
+
 def test_legacy_simulation_packet_keeps_humidity_and_pressure():
     payload = struct.pack(">11h", 305, 650, 1008, 740, 32, 10, -20, 98, 1000, -500, 2000)
     telemetry = PacketParser.parse(make_packet(payload))
