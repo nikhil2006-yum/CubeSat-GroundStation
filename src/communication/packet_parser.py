@@ -8,7 +8,7 @@ class PacketParser:
 
     @staticmethod
     def parse(packet: bytes) -> TelemetryData:
-        """Decode 22-byte simulation or 18-byte hardware telemetry payloads."""
+        """Decode simulation (22B), legacy hardware (18B), or no-INA hardware (14B)."""
         if len(packet) < 5:
             raise ValueError("Packet too short")
         if packet[0] != Header.START:
@@ -29,6 +29,23 @@ class PacketParser:
                 battery_voltage=v[3] / 100, battery_current=v[4] / 100,
                 accel_x=v[5] / 100, accel_y=v[6] / 100, accel_z=v[7] / 100,
                 gyro_x=v[8] / 100, gyro_y=v[9] / 100, gyro_z=v[10] / 100
+            )
+
+
+        if payload_length == 14:
+            v = struct.unpack(">7h", payload)
+            return TelemetryData(
+                temperature=v[0] / 10,
+                humidity=None,
+                pressure=None,
+                battery_voltage=None,
+                battery_current=None,
+                accel_x=v[1] / 100,
+                accel_y=v[2] / 100,
+                accel_z=v[3] / 100,
+                gyro_x=v[4] / 100,
+                gyro_y=v[5] / 100,
+                gyro_z=v[6] / 100
             )
 
         if payload_length == 18:
