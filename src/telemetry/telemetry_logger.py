@@ -114,7 +114,7 @@ class TelemetryLogger:
             timestamp,
             sequence,
 
-            telemetry.temperature,
+            "" if telemetry.temperature is None else telemetry.temperature,
             "" if telemetry.humidity is None else telemetry.humidity,
             "" if telemetry.pressure is None else telemetry.pressure,
 

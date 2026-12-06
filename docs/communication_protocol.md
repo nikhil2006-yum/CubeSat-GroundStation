@@ -60,6 +60,20 @@ For backwards compatibility, the parser still accepts the previous DS18B20 + INA
 | 0x05 | ACK |
 | 0x06 | NACK |
 
+## Commands
+
+Commands are sent as packet type `0x04` with a one-byte payload:
+
+| Command byte | Name | OBC action |
+|---:|---|---|
+| 0x01 | PING | Reply with ACK. |
+| 0x02 | REQUEST TELEMETRY | Reply with ACK and transmit a telemetry frame immediately. |
+| 0x03 | SAFE MODE | Reply with ACK and reduce the telemetry rate to one frame per second. |
+| 0x04 | NORMAL MODE | Reply with ACK and restore the 4 Hz telemetry rate. |
+| 0x05 | RESET | Reply with ACK, then reboot the OBC. |
+
+ACK packet type `0x05` carries payload `[command sequence, command byte]`. NACK packet type `0x06` carries `[command sequence, command byte, error code]`. The header sequence and additive checksum follow the common frame format above.
+
 ## Serial settings
 
 Use the baud rate selected in the ground station (default 9600), 8 data bits, no parity and 1 stop bit. HC-05 is a short-range Bluetooth serial bridge, not a satellite-range radio.

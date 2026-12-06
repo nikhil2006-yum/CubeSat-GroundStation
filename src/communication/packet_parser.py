@@ -24,9 +24,13 @@ class PacketParser:
 
         if payload_length == 22:
             v = struct.unpack(">11h", payload)
+            unavailable = -32768
             return TelemetryData(
-                temperature=v[0] / 10, humidity=v[1] / 10, pressure=float(v[2]),
-                battery_voltage=v[3] / 100, battery_current=v[4] / 100,
+                temperature=None if v[0] == unavailable else v[0] / 10,
+                humidity=None if v[1] == unavailable else v[1] / 10,
+                pressure=None if v[2] == unavailable else float(v[2]),
+                battery_voltage=None if v[3] == unavailable else v[3] / 100,
+                battery_current=None if v[4] == unavailable else v[4] / 100,
                 accel_x=v[5] / 100, accel_y=v[6] / 100, accel_z=v[7] / 100,
                 gyro_x=v[8] / 100, gyro_y=v[9] / 100, gyro_z=v[10] / 100
             )

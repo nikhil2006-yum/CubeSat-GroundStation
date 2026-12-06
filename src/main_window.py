@@ -1131,7 +1131,7 @@ class MainWindow(QMainWindow):
                 telemetry_layout,
                 1,
                 0,
-                "VOLTAGE (INA219 NOT INSTALLED)",
+                "VOLTAGE (INA219)",
                 "0.00 V",
                 self.GREEN
             )
@@ -1142,7 +1142,7 @@ class MainWindow(QMainWindow):
                 telemetry_layout,
                 1,
                 1,
-                "CURRENT (INA219 NOT INSTALLED)",
+                "CURRENT (INA219)",
                 "0.00 A",
                 self.ORANGE
             )
@@ -2637,11 +2637,21 @@ class MainWindow(QMainWindow):
 
     def sendResetCommand(self):
 
+        if self.data_mode == "hardware" and self.serial_manager.is_connected():
+            message = (
+                "Send RESET command to the OBC?\n\n"
+                "The board will reboot and telemetry will pause briefly."
+            )
+        else:
+            message = (
+                "Send RESET command to the simulated satellite?\n\n"
+                "This will reset the simulated satellite state."
+            )
+
         answer = QMessageBox.question(
             self,
-            "Reset Satellite",
-            "Send RESET command to the satellite?\n\n"
-            "This will reset the simulated satellite state.",
+            "Reset OBC" if self.data_mode == "hardware" else "Reset Satellite",
+            message,
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -3150,7 +3160,10 @@ class MainWindow(QMainWindow):
 
 
     def updateTelemetryDisplay(self, telemetry):
-        self.temperature_value.setText(f"{telemetry.temperature:.1f} °C")
+        self.temperature_value.setText(
+            "N/A" if telemetry.temperature is None
+            else f"{telemetry.temperature:.1f} °C"
+        )
         self.humidity_value.setText(
             "N/A" if telemetry.humidity is None else f"{telemetry.humidity:.1f} %"
         )
@@ -3196,7 +3209,10 @@ class MainWindow(QMainWindow):
     def updateGraphs(self, telemetry):
         current_time = time.time() - self.graph_start_time
         self.graph_time.append(current_time)
-        self.temperature_data.append(telemetry.temperature)
+        self.temperature_data.append(
+            float("nan") if telemetry.temperature is None
+            else telemetry.temperature
+        )
         # NaN makes a gap in the humidity curve for hardware packets.
         self.humidity_data.append(
             float("nan") if telemetry.humidity is None else telemetry.humidity

@@ -45,13 +45,13 @@ class TelemetryPacketBuilder:
         values = [
 
             # Environmental
-            round(telemetry.temperature * 10),
-            round(telemetry.humidity * 10),
-            round(telemetry.pressure),
+            -32768 if telemetry.temperature is None else round(telemetry.temperature * 10),
+            -32768 if telemetry.humidity is None else round(telemetry.humidity * 10),
+            -32768 if telemetry.pressure is None else round(telemetry.pressure),
 
             # Battery
-            round(telemetry.battery_voltage * 100),
-            round(telemetry.battery_current * 100),
+            -32768 if telemetry.battery_voltage is None else round(telemetry.battery_voltage * 100),
+            -32768 if telemetry.battery_current is None else round(telemetry.battery_current * 100),
 
             # Accelerometer
             round(telemetry.accel_x * 100),

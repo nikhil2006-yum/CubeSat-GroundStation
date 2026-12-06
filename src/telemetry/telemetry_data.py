@@ -4,7 +4,7 @@ from typing import Optional
 
 @dataclass
 class TelemetryData:
-    temperature: float
+    temperature: Optional[float]
     humidity: Optional[float]
     pressure: Optional[float]
 
