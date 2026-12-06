@@ -118,8 +118,8 @@ class TelemetryLogger:
             "" if telemetry.humidity is None else telemetry.humidity,
             "" if telemetry.pressure is None else telemetry.pressure,
 
-            telemetry.battery_voltage,
-            telemetry.battery_current,
+            "" if telemetry.battery_voltage is None else telemetry.battery_voltage,
+            "" if telemetry.battery_current is None else telemetry.battery_current,
 
             telemetry.accel_x,
             telemetry.accel_y,
