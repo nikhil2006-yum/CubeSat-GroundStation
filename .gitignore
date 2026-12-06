@@ -24,3 +24,7 @@ dist/
 # OS files
 Thumbs.db
 .DS_Store
+database/*.csv
+__pycache__/
+.venv/
+*.pyc

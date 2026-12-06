@@ -6,47 +6,70 @@ from telemetry.telemetry_data import TelemetryData
 
 class TelemetryPacketBuilder:
 
-    @staticmethod
-    def build(telemetry: TelemetryData) -> bytes:
+    # ============================================================
+    # TELEMETRY PACKET SEQUENCE NUMBER
+    #
+    # Range:
+    # 0 → 255 → 0 → 1 ...
+    # ============================================================
+
+    sequence_number = 0
+
+    # ============================================================
+    # RESET SEQUENCE NUMBER
+    # ============================================================
+
+    @classmethod
+    def reset_sequence(cls):
+        cls.sequence_number = 0
+
+    # ============================================================
+    # BUILD TELEMETRY PACKET
+    # ============================================================
+
+    @classmethod
+    def build(cls, telemetry: TelemetryData) -> bytes:
 
         # ========================================================
-        # Encode telemetry values into signed 16-bit integers
+        # ENCODE TELEMETRY VALUES
+        #
+        # Temperature   → 0.1 °C resolution
+        # Humidity      → 0.1 % resolution
+        # Pressure      → 1 hPa resolution
+        # Voltage       → 0.01 V resolution
+        # Current       → 0.01 A resolution
+        # Acceleration  → 0.01 g resolution
+        # Gyroscope     → 0.01 °/s resolution
         # ========================================================
 
         values = [
-            # Temperature: 0.1 °C resolution
-            round(telemetry.temperature * 10),
 
-            # Humidity: 0.1 % resolution
-            round(telemetry.humidity * 10),
+            # Environmental
+            -32768 if telemetry.temperature is None else round(telemetry.temperature * 10),
+            -32768 if telemetry.humidity is None else round(telemetry.humidity * 10),
+            -32768 if telemetry.pressure is None else round(telemetry.pressure),
 
-            # Pressure: 1 hPa resolution
-            round(telemetry.pressure),
+            # Battery
+            -32768 if telemetry.battery_voltage is None else round(telemetry.battery_voltage * 100),
+            -32768 if telemetry.battery_current is None else round(telemetry.battery_current * 100),
 
-            # Battery voltage: 0.01 V resolution
-            round(telemetry.battery_voltage * 100),
-
-            # Battery current: 0.01 A resolution
-            round(telemetry.battery_current * 100),
-
-            # Accelerometer: 0.01 resolution
+            # Accelerometer
             round(telemetry.accel_x * 100),
             round(telemetry.accel_y * 100),
             round(telemetry.accel_z * 100),
 
-            # Gyroscope: 0.01 resolution
+            # Gyroscope
             round(telemetry.gyro_x * 100),
             round(telemetry.gyro_y * 100),
             round(telemetry.gyro_z * 100),
         ]
 
         # ========================================================
-        # Convert values to binary payload
+        # CREATE PAYLOAD
         #
-        # >  = Big Endian
-        # 11h = 11 signed 16-bit integers
+        # 11 × signed 16-bit integers
         #
-        # 11 × 2 bytes = 22 bytes
+        # 11 × 2 = 22 bytes
         # ========================================================
 
         payload = struct.pack(
@@ -55,42 +78,69 @@ class TelemetryPacketBuilder:
         )
 
         # ========================================================
-        # Create packet header
+        # GET CURRENT SEQUENCE NUMBER
+        # ========================================================
+
+        sequence = cls.sequence_number
+
+        # ========================================================
+        # INCREMENT SEQUENCE NUMBER
         #
-        # Byte 0 = Start byte
-        # Byte 1 = Packet type
-        # Byte 2 = Payload length
+        # 0 → 1 → 2 → ... → 254 → 255 → 0
+        # ========================================================
+
+        cls.sequence_number = (
+            cls.sequence_number + 1
+        ) % 256
+
+        # ========================================================
+        # CREATE PACKET
+        #
+        # ┌──────────┬──────┬─────┬────────┬─────────┬─────┐
+        # │ START    │ TYPE │ SEQ │ LENGTH │ PAYLOAD │ CRC │
+        # │ 1 byte   │ 1    │ 1   │ 1      │ 22      │ 1   │
+        # └──────────┴──────┴─────┴────────┴─────────┴─────┘
+        #
+        # TOTAL = 27 BYTES
         # ========================================================
 
         packet = bytearray()
 
-        packet.append(Header.START)
+        packet.append(
+            Header.START
+        )
 
-        packet.append(PacketType.TELEMETRY)
+        packet.append(
+            PacketType.TELEMETRY
+        )
 
-        packet.append(len(payload))
+        packet.append(
+            sequence
+        )
+
+        packet.append(
+            len(payload)
+        )
+
+        packet.extend(
+            payload
+        )
 
         # ========================================================
-        # Add telemetry payload
-        # ========================================================
-
-        packet.extend(payload)
-
-        # ========================================================
-        # Calculate CRC
+        # CALCULATE CRC
         #
-        # CRC is calculated over:
-        #
-        # START + TYPE + LENGTH + PAYLOAD
+        # CRC = sum of all bytes before CRC
+        #       limited to 8 bits
         # ========================================================
 
         crc = sum(packet) & 0xFF
 
-        # Add CRC as final byte
-        packet.append(crc)
+        packet.append(
+            crc
+        )
 
         # ========================================================
-        # Return complete binary packet
+        # RETURN FINAL PACKET
         # ========================================================
 
         return bytes(packet)

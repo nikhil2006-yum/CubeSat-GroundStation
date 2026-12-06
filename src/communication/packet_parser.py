@@ -8,73 +8,68 @@ class PacketParser:
 
     @staticmethod
     def parse(packet: bytes) -> TelemetryData:
-
-        # Minimum packet size:
-        # Header + Type + Length + Payload + CRC
-        if len(packet) < 4:
+        """Decode simulation (22B), legacy hardware (18B), or no-INA hardware (14B)."""
+        if len(packet) < 5:
             raise ValueError("Packet too short")
-
-        # Check header
         if packet[0] != Header.START:
             raise ValueError("Invalid packet header")
-
-        # Check packet type
         if packet[1] != PacketType.TELEMETRY:
             raise ValueError("Not a telemetry packet")
-
-        # Read payload length
-        payload_length = packet[2]
-
-        # Expected total packet size
-        expected_length = 3 + payload_length + 1
-
-        if len(packet) != expected_length:
+        payload_length = packet[3]
+        if len(packet) != 5 + payload_length:
             raise ValueError("Invalid packet length")
-
-        # Extract payload
-        payload = packet[3:3 + payload_length]
-
-        # Extract received CRC
-        received_crc = packet[-1]
-
-        # Calculate CRC
-        calculated_crc = sum(packet[:-1]) & 0xFF
-
-        if received_crc != calculated_crc:
+        payload = packet[4:4 + payload_length]
+        if packet[-1] != (sum(packet[:-1]) & 0xFF):
             raise ValueError("CRC check failed")
 
-        # Telemetry packet should contain 11 signed 16-bit values
-        if len(payload) != 22:
-            raise ValueError("Invalid telemetry payload size")
+        if payload_length == 22:
+            v = struct.unpack(">11h", payload)
+            unavailable = -32768
+            return TelemetryData(
+                temperature=None if v[0] == unavailable else v[0] / 10,
+                humidity=None if v[1] == unavailable else v[1] / 10,
+                pressure=None if v[2] == unavailable else float(v[2]),
+                battery_voltage=None if v[3] == unavailable else v[3] / 100,
+                battery_current=None if v[4] == unavailable else v[4] / 100,
+                accel_x=v[5] / 100, accel_y=v[6] / 100, accel_z=v[7] / 100,
+                gyro_x=v[8] / 100, gyro_y=v[9] / 100, gyro_z=v[10] / 100
+            )
 
-        values = struct.unpack(">11h", payload)
 
-        # Convert encoded integers back to original values
-        temperature = values[0] / 10
-        humidity = values[1] / 10
-        pressure = values[2]
+        if payload_length == 14:
+            v = struct.unpack(">7h", payload)
+            return TelemetryData(
+                temperature=v[0] / 10,
+                humidity=None,
+                pressure=None,
+                battery_voltage=None,
+                battery_current=None,
+                accel_x=v[1] / 100,
+                accel_y=v[2] / 100,
+                accel_z=v[3] / 100,
+                gyro_x=v[4] / 100,
+                gyro_y=v[5] / 100,
+                gyro_z=v[6] / 100
+            )
 
-        battery_voltage = values[3] / 100
-        battery_current = values[4] / 100
+        if payload_length == 18:
+            v = struct.unpack(">9h", payload)
+            return TelemetryData(
+                temperature=v[0] / 10, humidity=None, pressure=None,
+                battery_voltage=v[1] / 100, battery_current=v[2] / 100,
+                accel_x=v[3] / 100, accel_y=v[4] / 100, accel_z=v[5] / 100,
+                gyro_x=v[6] / 100, gyro_y=v[7] / 100, gyro_z=v[8] / 100
+            )
 
-        accel_x = values[5] / 100
-        accel_y = values[6] / 100
-        accel_z = values[7] / 100
+        raise ValueError(f"Unsupported telemetry payload size: {payload_length}")
 
-        gyro_x = values[8] / 100
-        gyro_y = values[9] / 100
-        gyro_z = values[10] / 100
+    @staticmethod
+    def get_sequence(packet: bytes) -> int:
 
-        return TelemetryData(
-            temperature=temperature,
-            humidity=humidity,
-            pressure=pressure,
-            battery_voltage=battery_voltage,
-            battery_current=battery_current,
-            accel_x=accel_x,
-            accel_y=accel_y,
-            accel_z=accel_z,
-            gyro_x=gyro_x,
-            gyro_y=gyro_y,
-            gyro_z=gyro_z
-        )
+        if len(packet) < 3:
+
+            raise ValueError(
+                "Packet too short"
+            )
+
+        return packet[2]
