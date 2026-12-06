@@ -1,6 +1,6 @@
 # ORBIT LINK serial communication protocol
 
-Version: 2.0
+Version: 2.1
 
 All multi-byte values are signed, big-endian 16-bit integers unless stated otherwise.
 
@@ -31,21 +31,23 @@ The final check byte is a simple additive checksum, not a CRC-8. Existing code c
 
 Total frame length: 27 bytes.
 
-## Live hardware telemetry (18-byte payload)
+## Live hardware telemetry without INA219 (14-byte payload)
 
-The current Blue Pill hardware uses DS18B20, INA219 and MPU6050. It transmits only measurements available from these sensors.
+The current Blue Pill hardware uses DS18B20 and MPU6050. INA219 is not installed, so voltage and current are not included in this hardware payload.
 
 | Payload index | Field | Encoding |
 |---:|---|---|
 | 0 | DS18B20 temperature | signed int16, °C × 10 |
-| 1 | INA219 bus voltage | signed int16, V × 100 |
-| 2 | INA219 current | signed int16, A × 100 |
-| 3–5 | MPU6050 acceleration X/Y/Z | signed int16, g × 100 |
-| 6–8 | MPU6050 gyroscope X/Y/Z | signed int16, °/s × 100 |
+| 1–3 | MPU6050 acceleration X/Y/Z | signed int16, g × 100 |
+| 4–6 | MPU6050 gyroscope X/Y/Z | signed int16, °/s × 100 |
 
-Humidity and atmospheric pressure are not transmitted. The dashboard shows N/A and CSV logging leaves those cells empty. Do not send zero placeholders.
+Humidity, atmospheric pressure, voltage and current are not transmitted. The dashboard displays N/A and CSV logging leaves those cells empty. Do not send zero placeholders.
 
-Total frame length: 23 bytes.
+Total frame length: 19 bytes.
+
+## Legacy hardware telemetry with INA219 (18-byte payload)
+
+For backwards compatibility, the parser still accepts the previous DS18B20 + INA219 + MPU6050 hardware payload: temperature, bus voltage, current, acceleration X/Y/Z, and gyroscope X/Y/Z. Total frame length: 23 bytes.
 
 ## Packet types
 
